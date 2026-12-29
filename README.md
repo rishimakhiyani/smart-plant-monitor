@@ -69,6 +69,12 @@ This project was completed as a group during the summer after my first year of e
 - Historical sensor data logging
 - Plant-specific moisture and temperature thresholds
 
+## Prototype
+
+![Smart Plant Monitor breadboard prototype](./prototype.webp)
+
+Our group built the prototype with an ELEGOO Mega 2560 R3, a capacitive soil moisture sensor, a temperature and humidity module, and a two-line LCD. I handled the Arduino firmware and most of the troubleshooting.
+
 ## Attribution
 
 The firmware is adapted from the Arduino Smart Plant Monitor project by [@brodemoz24](https://www.instructables.com/member/brodemoz24/).
