@@ -71,7 +71,7 @@ This project was completed as a group during the summer after my first year of e
 
 ## Prototype
 
-![Smart Plant Monitor breadboard prototype](./prototype.webp)
+![Smart Plant Monitor breadboard prototype](./plant_monitor/prototype.webp)
 
 Our group built the prototype with an ELEGOO Mega 2560 R3, a capacitive soil moisture sensor, a temperature and humidity module, and a two-line LCD. I handled the Arduino firmware and most of the troubleshooting.
 
