@@ -3,6 +3,9 @@
  * Smart Plant Monitor
  * Rishima Khiyani
  *
+ * Reconstructed firmware for a first-year
+ * summer engineering group project.
+ *
  * Adapted from Arduino Smart Plant Monitor
  * Copyright 2024 by @brodemoz24
  * https://www.instructables.com/member/brodemoz24/
@@ -10,49 +13,44 @@
  * License: CC BY-NC-SA 4.0
  * https://creativecommons.org/licenses/by-nc-sa/4.0/
  *
- * Modified to include sensor averaging,
- * moisture status and temperature warnings.
+ * Modified for capacitive moisture sensing,
+ * temperature and humidity monitoring,
+ * LCD output and LED indicators.
  */
 
-#include <Wire.h>
-#include <Adafruit_GFX.h>
-#include <Adafruit_SSD1306.h>
-#include <OneWire.h>
-#include <DallasTemperature.h>
+#include <LiquidCrystal.h>
+#include <DHT.h>
 
 // Pin connections
 #define MOISTURE_PIN A0
-#define TEMP_PIN 2
-#define BUTTON_PIN 8
-#define OLED_RESET 4
+#define DHT_PIN 2
+#define DHT_TYPE DHT11
+#define RED_LED 8
+#define GREEN_LED 9
 
-// Initialize display and temperature sensor
-Adafruit_SSD1306 display(128, 64, &Wire, OLED_RESET);
+// Initialize sensors and LCD
+DHT dht(DHT_PIN, DHT_TYPE);
+LiquidCrystal lcd(12, 11, 5, 4, 3, 6);
 
-OneWire oneWire(TEMP_PIN);
-DallasTemperature sensors(&oneWire);
-
-// Moisture calibration values
-int dryValue = 0;
-int wetValue = 700;
-
-bool displayOn = true;
-int lastButtonState = HIGH;
+// Soil moisture calibration
+int dryValue = 700;
+int wetValue = 300;
 
 void setup() {
     Serial.begin(9600);
 
-    pinMode(BUTTON_PIN, INPUT_PULLUP);
+    pinMode(RED_LED, OUTPUT);
+    pinMode(GREEN_LED, OUTPUT);
 
-    sensors.begin();
+    dht.begin();
+    lcd.begin(16, 2);
 
-    display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
-    display.clearDisplay();
-    display.setTextColor(SSD1306_WHITE);
-    display.display();
+    lcd.print("Plant Monitor");
+    delay(2000);
+    lcd.clear();
 }
 
-// Calculate average soil moisture
+// Read and average soil moisture
 int readMoisture() {
     int total = 0;
 
@@ -70,49 +68,55 @@ int readMoisture() {
 
 void loop() {
 
-    // Check if the button was pressed
-    int buttonState = digitalRead(BUTTON_PIN);
-
-    if (buttonState == LOW &&
-        lastButtonState == HIGH) {
-        displayOn = !displayOn;
-        delay(50);
-    }
-
-    lastButtonState = buttonState;
-
-    // Read soil moisture
+    // Read sensor values
     int moisture = readMoisture();
-
-    // Read temperature
-    sensors.requestTemperatures();
-    float temperature = sensors.getTempCByIndex(0);
+    float temperature = dht.readTemperature();
+    float humidity = dht.readHumidity();
 
     // Determine soil condition
     String soilStatus;
 
     if (moisture < 30) {
         soilStatus = "Dry";
-    } else if (moisture > 70) {
-        soilStatus = "Wet";
+        digitalWrite(RED_LED, HIGH);
+        digitalWrite(GREEN_LED, LOW);
     } else {
-        soilStatus = "Optimal";
+        soilStatus = "Moist";
+        digitalWrite(RED_LED, LOW);
+        digitalWrite(GREEN_LED, HIGH);
     }
 
-    // Determine temperature condition
-    String tempStatus;
+    // Display soil moisture
+    lcd.clear();
+    lcd.setCursor(0, 0);
+    lcd.print("Moisture: ");
+    lcd.print(moisture);
+    lcd.print("%");
 
-    if (temperature == DEVICE_DISCONNECTED_C) {
-        tempStatus = "Error";
-    } else if (temperature < 15) {
-        tempStatus = "Cold";
-    } else if (temperature > 30) {
-        tempStatus = "Hot";
+    lcd.setCursor(0, 1);
+    lcd.print("Soil: ");
+    lcd.print(soilStatus);
+
+    delay(2000);
+
+    // Display temperature and humidity
+    lcd.clear();
+
+    if (isnan(temperature) || isnan(humidity)) {
+        lcd.print("Sensor Error");
     } else {
-        tempStatus = "Normal";
+        lcd.setCursor(0, 0);
+        lcd.print("Temp: ");
+        lcd.print(temperature, 1);
+        lcd.print(" C");
+
+        lcd.setCursor(0, 1);
+        lcd.print("Humidity: ");
+        lcd.print(humidity, 0);
+        lcd.print("%");
     }
 
-    // Print readings to serial monitor
+    // Print readings for troubleshooting
     Serial.print("Moisture: ");
     Serial.print(moisture);
     Serial.println("%");
@@ -121,40 +125,12 @@ void loop() {
     Serial.print(temperature);
     Serial.println(" C");
 
-    // Update OLED display
-    display.clearDisplay();
+    Serial.print("Humidity: ");
+    Serial.print(humidity);
+    Serial.println("%");
 
-    if (displayOn) {
-        display.setTextSize(1);
+    Serial.print("Soil condition: ");
+    Serial.println(soilStatus);
 
-        display.setCursor(0, 0);
-        display.println("SMART PLANT MONITOR");
-
-        display.drawLine(0, 12, 127, 12,
-                         SSD1306_WHITE);
-
-        display.setCursor(0, 20);
-        display.print("Moisture: ");
-        display.print(moisture);
-        display.println("%");
-
-        display.print("Soil: ");
-        display.println(soilStatus);
-
-        display.print("Temp: ");
-
-        if (temperature == DEVICE_DISCONNECTED_C) {
-            display.println("--");
-        } else {
-            display.print(temperature, 1);
-            display.println(" C");
-        }
-
-        display.print("Status: ");
-        display.println(tempStatus);
-    }
-
-    display.display();
-
-    delay(500);
+    delay(2000);
 }
